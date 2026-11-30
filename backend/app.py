@@ -32,9 +32,17 @@ CORS(app, origins=["http://localhost:5173"])
 DATABASE_URL = os.getenv("DATABASE_URL")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
+# Fix PostgreSQL driver for SQLAlchemy
+if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1
+    )
+
 if not DATABASE_URL or not SECRET_KEY:
     raise RuntimeError(
-        "DATABASE_URL or SECRET_KEY missing in .env"
+        "DATABASE_URL or SECRET_KEY missing in environment variables"
     )
 
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
