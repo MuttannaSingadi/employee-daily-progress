@@ -23,7 +23,30 @@ load_dotenv()
 app = Flask(__name__)
 
 # Frontend connection
-CORS(app, origins=["http://localhost:5173"])
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": [
+                "https://employee-daily-progress.vercel.app",
+                "http://localhost:5173"
+            ],
+            "methods": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+            ],
+            "allow_headers": [
+                "Content-Type",
+                "Authorization"
+            ],
+            "max_age": 600
+        }
+    }
+)
 
 # --------------------------------
 # DATABASE CONFIGURATION
