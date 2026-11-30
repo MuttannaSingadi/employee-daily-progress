@@ -1,0 +1,21 @@
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+pyvenv.cfg
+
+# Environment files
+.env
+.env.*
+
+# React / Node
+node_modules/
+dist/
+
+# VS Code
+.vscode/
+
+# Uploaded files
+backend/uploads/

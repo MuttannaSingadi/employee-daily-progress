@@ -1,0 +1,256 @@
+
+/* EMPLOYEE DASHBOARD */
+
+.employee-dashboard {
+  min-height: 100vh;
+  padding: 25px;
+  background: #f1f5f9;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.dashboard-header h2 {
+  color: #1e293b;
+  margin-bottom: 6px;
+}
+
+.dashboard-header p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.logout-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #dc2626;
+  color: white;
+  cursor: pointer;
+}
+
+.employee-info {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.employee-info div {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.employee-info span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.employee-info h3 {
+  margin-top: 8px;
+  color: #1e40af;
+}
+
+.progress-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  border: 1px solid #e2e8f0;
+}
+
+.progress-card h3 {
+  color: #1e293b;
+  margin-bottom: 22px;
+}
+
+.progress-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.progress-form-grid div {
+  display: flex;
+  flex-direction: column;
+}
+
+.progress-form-grid label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #334155;
+}
+
+.progress-form-grid input,
+.progress-form-grid select {
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  outline: none;
+  min-width: 0;
+}
+
+.progress-form-grid input:focus,
+.progress-form-grid select:focus {
+  border-color: #2563eb;
+}
+
+.progress-form-grid input[readonly] {
+  background: #f1f5f9;
+}
+
+.submit-btn {
+  margin-top: 25px;
+  padding: 13px 25px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dashboard-message {
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 6px;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+.progress-table th,
+.progress-table td {
+  padding: 13px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.progress-table th {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.status-com {
+  background: #dcfce7;
+  color: #166534;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+.status-ip {
+  background: #dbeafe;
+  color: #1d4ed8;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+@media (max-width: 768px) {
+  .progress-form-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .employee-dashboard {
+    padding: 15px;
+  }
+
+  .progress-card {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 480px) {
+  .progress-form-grid,
+  .employee-info {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-header {
+    align-items: flex-start;
+  }
+}
+
+
+/* Edit and Delete buttons */
+
+.table-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.edit-btn,
+.delete-btn,
+.cancel-edit-btn {
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.edit-btn {
+    background: #2563eb;
+    color: white;
+}
+
+.delete-btn {
+    background: #dc2626;
+    color: white;
+}
+
+.cancel-edit-btn {
+    background: #64748b;
+    color: white;
+}
+
+.edit-btn:hover {
+    background: #1d4ed8;
+}
+
+.delete-btn:hover {
+    background: #b91c1c;
+}
+
+.cancel-edit-btn:hover {
+    background: #475569;
+}
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.table-actions button:disabled,
+.form-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
