@@ -3,6 +3,9 @@ import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 
+// Use Render API in production and localhost during local development
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000/api";
+
 function TeamLeaderRegister() {
   const navigate = useNavigate();
 
@@ -42,7 +45,7 @@ function TeamLeaderRegister() {
       setLoading(true);
 
       const response = await axios.post(
-        "http://127.0.0.1:5000/api/auth/register-team-leader",
+        `${API}/auth/register-team-leader`,
         {
           name: form.name,
           employee_id: form.employee_id,

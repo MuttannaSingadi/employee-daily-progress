@@ -31,9 +31,7 @@ function Dashboard() {
   return (
     <div style={{ padding: "40px" }}>
       <h1>Welcome, {user.name}!</h1>
-
       <p>Employee ID: {user.employee_id}</p>
-
       <p>Role: {user.role}</p>
 
       <button onClick={logout}>
@@ -48,24 +46,15 @@ function TeamLeaderDashboard() {
     localStorage.getItem("user") || "null"
   );
 
-  if (!user || user.role !== "team_leader") {
+  if (
+    !user ||
+    !localStorage.getItem("access_token") ||
+    user.role !== "team_leader"
+  ) {
     return <Navigate to="/login" replace />;
   }
 
-  return (
-    <div style={{ padding: "40px" }}>
-      <h1>Welcome, {user.name}!</h1>
-      <h3>Team Leader Dashboard</h3>
-      <p>Team Leader ID: {user.employee_id}</p>
-      <button onClick={() => {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user");
-        window.location.href = "/login";
-      }}>
-        Logout
-      </button>
-    </div>
-  );
+  return <TeamAdminDashboard />;
 }
 
 function App() {
@@ -100,7 +89,17 @@ function App() {
 
         <Route
           path="/team-leader-dashboard"
+          element={<TeamLeaderDashboard />}
+        />
+
+        <Route
+          path="/admin-dashboard"
           element={<TeamAdminDashboard />}
+        />
+
+        <Route
+          path="*"
+          element={<Navigate to="/login" replace />}
         />
 
       </Routes>

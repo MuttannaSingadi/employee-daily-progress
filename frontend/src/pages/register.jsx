@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_URL = "http://127.0.0.1:5000/api/auth";
+// Connect to deployed Render backend
+const API_URL = `${import.meta.env.VITE_API_URL}/auth`;
 
 function Register() {
     const navigate = useNavigate();
@@ -32,6 +33,17 @@ function Register() {
         setMessage("");
         setError(false);
 
+        if (
+            !form.name.trim() ||
+            !form.employee_id.trim() ||
+            !form.password ||
+            !form.confirmPassword
+        ) {
+            setError(true);
+            setMessage("Please fill in all fields.");
+            return;
+        }
+
         if (form.password !== form.confirmPassword) {
             setError(true);
             setMessage("Passwords do not match");
@@ -56,7 +68,9 @@ function Register() {
                 }
             );
 
-            setMessage(response.data.message);
+            setMessage(
+                response.data.message || "Registration successful!"
+            );
             setError(false);
 
             setTimeout(() => {
@@ -65,8 +79,10 @@ function Register() {
 
         } catch (err) {
             setError(true);
+
             setMessage(
                 err.response?.data?.message ||
+                err.response?.data?.error ||
                 "Registration failed. Please try again."
             );
         } finally {
@@ -104,6 +120,7 @@ function Register() {
                         placeholder="Enter employee name"
                         value={form.name}
                         onChange={handleChange}
+                        autoComplete="name"
                         required
                     />
 
@@ -115,6 +132,7 @@ function Register() {
                         placeholder="Example: EMP001"
                         value={form.employee_id}
                         onChange={handleChange}
+                        autoComplete="username"
                         required
                     />
 
@@ -127,6 +145,7 @@ function Register() {
                         value={form.password}
                         onChange={handleChange}
                         minLength={8}
+                        autoComplete="new-password"
                         required
                     />
 
@@ -138,6 +157,7 @@ function Register() {
                         placeholder="Confirm password"
                         value={form.confirmPassword}
                         onChange={handleChange}
+                        autoComplete="new-password"
                         required
                     />
 

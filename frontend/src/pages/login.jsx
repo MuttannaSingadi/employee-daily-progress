@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_URL = "http://127.0.0.1:5000/api/auth";
+const API_URL = `${import.meta.env.VITE_API_URL}/auth`;
 
 function Login() {
     const navigate = useNavigate();
@@ -41,13 +41,9 @@ function Login() {
                 return;
             }
 
-            // Store authentication token
             localStorage.setItem("access_token", access_token);
-
-            // Store logged-in user details
             localStorage.setItem("user", JSON.stringify(user));
 
-            // Navigate based on user role
             if (user.role === "team_leader") {
                 navigate("/team-leader-dashboard", { replace: true });
             } else if (user.role === "employee") {
@@ -79,9 +75,7 @@ function Login() {
 
                 <div className="auth-header">
                     <div className="logo">EDP</div>
-
                     <h2>Welcome Back!</h2>
-
                     <p>
                         Employee Daily Progress Tracking System
                     </p>
@@ -94,7 +88,6 @@ function Login() {
                 )}
 
                 <form onSubmit={handleSubmit}>
-
                     <label>Employee ID Number</label>
 
                     <input
@@ -120,7 +113,6 @@ function Login() {
                     <button type="submit" disabled={loading}>
                         {loading ? "Logging in..." : "Login"}
                     </button>
-
                 </form>
 
                 <div className="auth-footer">

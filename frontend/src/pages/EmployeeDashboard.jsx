@@ -4,7 +4,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import "../css/EmpDashboard.css";
 
-const API = "http://127.0.0.1:5000/api";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000/api";
 
 function getLocalDate() {
     const now = new Date();
