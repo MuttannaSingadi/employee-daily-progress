@@ -2,20 +2,22 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import "../css/Auth.css";
 
-const API_URL = `${import.meta.env.VITE_API_URL}/auth`;
+const API_URL =
+    `${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000/api"}/auth`;
 
 function Login() {
     const navigate = useNavigate();
 
     const [employeeId, setEmployeeId] = useState("");
     const [password, setPassword] = useState("");
+    const [role, setRole] = useState("employee");
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         setMessage("");
 
         if (!employeeId.trim() || !password.trim()) {
@@ -41,21 +43,25 @@ function Login() {
                 return;
             }
 
+            // Check whether selected login type matches account role
+            const expectedRole =
+                role === "admin" ? "team_leader" : "employee";
+
+            if (user.role !== expectedRole) {
+                setMessage(
+                    `This account is not registered for ${role === "admin" ? "Admin" : "Employee"} Login. Please select the correct login option.`
+                );
+                return;
+            }
+
             localStorage.setItem("access_token", access_token);
             localStorage.setItem("user", JSON.stringify(user));
 
+            // Navigate according to account role
             if (user.role === "team_leader") {
                 navigate("/team-leader-dashboard", { replace: true });
             } else if (user.role === "employee") {
                 navigate("/dashboard", { replace: true });
-            } else if (user.role === "admin") {
-                navigate("/admin-dashboard", { replace: true });
-            } else if (user.role === "manager") {
-                navigate("/manager-dashboard", { replace: true });
-            } else {
-                setMessage("Your account role is not recognized.");
-                localStorage.removeItem("access_token");
-                localStorage.removeItem("user");
             }
 
         } catch (err) {
@@ -88,6 +94,39 @@ function Login() {
                 )}
 
                 <form onSubmit={handleSubmit}>
+
+                    <label>Login As</label>
+
+                    <div className="login-role-options">
+                        <label>
+                            <input
+                                type="radio"
+                                name="role"
+                                value="employee"
+                                checked={role === "employee"}
+                                onChange={(e) => {
+                                    setRole(e.target.value);
+                                    setMessage("");
+                                }}
+                            />
+                            Employee
+                        </label>
+
+                        <label>
+                            <input
+                                type="radio"
+                                name="role"
+                                value="admin"
+                                checked={role === "admin"}
+                                onChange={(e) => {
+                                    setRole(e.target.value);
+                                    setMessage("");
+                                }}
+                            />
+                            Admin
+                        </label>
+                    </div>
+
                     <label>Employee ID Number</label>
 
                     <input
@@ -111,13 +150,25 @@ function Login() {
                     />
 
                     <button type="submit" disabled={loading}>
-                        {loading ? "Logging in..." : "Login"}
+                        {loading
+                            ? "Logging in..."
+                            : role === "admin"
+                                ? "Admin Login"
+                                : "Employee Login"}
                     </button>
+
                 </form>
 
                 <div className="auth-footer">
                     New employee?
                     <Link to="/register"> Create Account</Link>
+                </div>
+
+                <div className="auth-footer">
+                    Team Leader?
+                    <Link to="/team-leader-register">
+                        {" "}Create Admin Account
+                    </Link>
                 </div>
 
             </div>

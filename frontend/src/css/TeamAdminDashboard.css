@@ -571,3 +571,117 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+/* PROJECT WISE SECTION */
+
+.project-wise-project-list,
+.project-wise-type-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+    margin-bottom: 20px;
+}
+
+.project-wise-project-btn,
+.project-wise-type-btn {
+    padding: 12px 20px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.project-wise-project-btn:hover,
+.project-wise-type-btn:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
+.project-wise-project-btn.active,
+.project-wise-type-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+.project-wise-table th,
+.project-wise-table td {
+    text-align: left;
+    padding: 14px;
+}
+
+@media (max-width: 600px) {
+    .project-wise-project-list,
+    .project-wise-type-list {
+        gap: 8px;
+    }
+
+    .project-wise-project-btn,
+    .project-wise-type-btn {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+}
+
+/* DOCUMENT DOWNLOAD BUTTONS */
+
+.document-download-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.document-download-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.document-pdf-btn {
+    background-color: #dc2626;
+}
+
+.document-pdf-btn:hover {
+    background-color: #b91c1c;
+    transform: translateY(-2px);
+}
+
+.document-csv-btn {
+    background-color: #16a34a;
+}
+
+.document-csv-btn:hover {
+    background-color: #15803d;
+    transform: translateY(-2px);
+}
+
+.document-download-btn:active {
+    transform: scale(0.97);
+}
+
+@media (max-width: 600px) {
+    .document-download-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .document-download-btn {
+        width: 100%;
+    }
+}
