@@ -685,3 +685,30 @@
         width: 100%;
     }
 }
+
+/* Employee Projects Page */
+
+.employee-project-count {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #e0e7ff;
+    color: #3730a3;
+    border-radius: 20px;
+    font-weight: 700;
+}
+
+.employee-project-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.employee-project-list span {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    border-radius: 6px;
+    font-size: 13px;
+}

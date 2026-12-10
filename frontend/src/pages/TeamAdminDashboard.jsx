@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import AIInsights from "./AIInsights.jsx";
 import "../css/TeamAdminDashboard.css";
 import {
     PieChart,
@@ -290,10 +291,12 @@ function TeamAdminDashboard() {
     const menuItems = [
         { name: "Home", icon: "⌂" },
         { name: "Project Wise", icon: "▤" },
-        { name: "Documents", icon: "▧" },
         { name: "Production", icon: "▣" },
         { name: "QC EMP", icon: "✓" },
         { name: "QA EMP", icon: "◈" },
+        { name: "Employee Projects", icon: "👥" },
+        { name: "Documents", icon: "▧" },
+        { name: "AI Insights", icon: "🤖" },
         { name: "Analysis", icon: "▥" }
     ];
 
@@ -386,6 +389,45 @@ function TeamAdminDashboard() {
                 .map(item => String(item.project_name || "").trim())
                 .filter(Boolean)
         )].sort((a, b) => a.localeCompare(b));
+    }, [reports]);
+
+
+    // --------------------------------
+    // EMPLOYEE-WISE PROJECT SUMMARY
+    // --------------------------------
+
+    const employeeProjectSummary = useMemo(() => {
+        const employeeMap = {};
+
+        reports.forEach(item => {
+            const employeeName = item.employee_name || "Unknown";
+            const employeeId = item.employee_id || "N/A";
+            const employeeKey = employeeId !== "N/A"
+                ? String(employeeId)
+                : String(employeeName).trim().toLowerCase();
+
+            if (!employeeMap[employeeKey]) {
+                employeeMap[employeeKey] = {
+                    employee_name: employeeName,
+                    employee_id: employeeId,
+                    projects: new Set()
+                };
+            }
+
+            const projectName = String(item.project_name || "").trim();
+            if (projectName) {
+                employeeMap[employeeKey].projects.add(projectName);
+            }
+        });
+
+        return Object.values(employeeMap)
+            .map(employee => ({
+                employee_name: employee.employee_name,
+                employee_id: employee.employee_id,
+                total_projects: employee.projects.size,
+                project_names: [...employee.projects].sort((a, b) => a.localeCompare(b))
+            }))
+            .sort((a, b) => String(a.employee_name).localeCompare(String(b.employee_name)));
     }, [reports]);
 
     const projectWiseReports = useMemo(() => {
@@ -707,159 +749,159 @@ function TeamAdminDashboard() {
     // --------------------------------
 
     const renderAnalysis = () => {
-    const typeData = [
-        { name: "Production", value: stats.production },
-        { name: "QC", value: stats.qc },
-        { name: "QA", value: stats.qa }
-    ];
+        const typeData = [
+            { name: "Production", value: stats.production },
+            { name: "QC", value: stats.qc },
+            { name: "QA", value: stats.qa }
+        ];
 
-    const statusData = [
-        { name: "Completed", value: stats.completed },
-        { name: "In Progress", value: stats.inProgress }
-    ];
+        const statusData = [
+            { name: "Completed", value: stats.completed },
+            { name: "In Progress", value: stats.inProgress }
+        ];
 
-    // Replace employeeReports with your actual employee-wise report data.
-    const employeeData = Object.values(
-        (reports || []).reduce((acc, report) => {
-            const name = report.employee_name || report.name || "Unknown";
+        // Replace employeeReports with your actual employee-wise report data.
+        const employeeData = Object.values(
+            (reports || []).reduce((acc, report) => {
+                const name = report.employee_name || report.name || "Unknown";
 
-            if (!acc[name]) {
-                acc[name] = { employee: name, completedKM: 0 };
-            }
+                if (!acc[name]) {
+                    acc[name] = { employee: name, completedKM: 0 };
+                }
 
-            acc[name].completedKM += Number(report.completed_km || 0);
-            return acc;
-        }, {})
-    );
+                acc[name].completedKM += Number(report.completed_km || 0);
+                return acc;
+            }, {})
+        );
 
-    return (
-        <>
-            <div className="team-page-heading">
-                <h2>Progress Analysis</h2>
-                <p>Overall employee performance summary.</p>
-            </div>
-
-            {/* KPI Cards */}
-            <div className="team-stats-grid">
-                <div className="team-stat-card">
-                    <span>Total Completed KM</span>
-                    <h2>{stats.totalKM.toFixed(2)}</h2>
+        return (
+            <>
+                <div className="team-page-heading">
+                    <h2>Progress Analysis</h2>
+                    <p>Overall employee performance summary.</p>
                 </div>
 
-                <div className="team-stat-card">
-                    <span>Total Working Hours</span>
-                    <h2>{stats.totalHours.toFixed(2)}</h2>
+                {/* KPI Cards */}
+                <div className="team-stats-grid">
+                    <div className="team-stat-card">
+                        <span>Total Completed KM</span>
+                        <h2>{stats.totalKM.toFixed(2)}</h2>
+                    </div>
+
+                    <div className="team-stat-card">
+                        <span>Total Working Hours</span>
+                        <h2>{stats.totalHours.toFixed(2)}</h2>
+                    </div>
+
+                    <div className="team-stat-card">
+                        <span>Total Polygon Count</span>
+                        <h2>{stats.totalPolygons}</h2>
+                    </div>
+
+                    <div className="team-stat-card">
+                        <span>Total Reports</span>
+                        <h2>{stats.totalReports}</h2>
+                    </div>
                 </div>
 
-                <div className="team-stat-card">
-                    <span>Total Polygon Count</span>
-                    <h2>{stats.totalPolygons}</h2>
+                {/* Charts */}
+                <div className="team-analysis-charts">
+
+                    <section className="team-content-card">
+                        <h3>Progress Type Distribution</h3>
+
+                        <ResponsiveContainer width="100%" height={280}>
+                            <PieChart>
+                                <Pie
+                                    data={typeData}
+                                    dataKey="value"
+                                    nameKey="name"
+                                    cx="50%"
+                                    cy="50%"
+                                    outerRadius={95}
+                                    label
+                                >
+                                    <Cell fill="#2563eb" />
+                                    <Cell fill="#10b981" />
+                                    <Cell fill="#f59e0b" />
+                                </Pie>
+                                <Tooltip />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </section>
+
+                    <section className="team-content-card">
+                        <h3>Report Status Overview</h3>
+
+                        <ResponsiveContainer width="100%" height={280}>
+                            <BarChart data={statusData}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="name" />
+                                <YAxis allowDecimals={false} />
+                                <Tooltip />
+                                <Bar dataKey="value" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </section>
+
                 </div>
 
-                <div className="team-stat-card">
-                    <span>Total Reports</span>
-                    <h2>{stats.totalReports}</h2>
-                </div>
-            </div>
-
-            {/* Charts */}
-            <div className="team-analysis-charts">
-
+                {/* Employee Performance */}
                 <section className="team-content-card">
-                    <h3>Progress Type Distribution</h3>
+                    <h3>Employee-wise Completed KM</h3>
 
-                    <ResponsiveContainer width="100%" height={280}>
-                        <PieChart>
-                            <Pie
-                                data={typeData}
-                                dataKey="value"
-                                nameKey="name"
-                                cx="50%"
-                                cy="50%"
-                                outerRadius={95}
-                                label
-                            >
-                                <Cell fill="#2563eb" />
-                                <Cell fill="#10b981" />
-                                <Cell fill="#f59e0b" />
-                            </Pie>
-                            <Tooltip />
-                            <Legend />
-                        </PieChart>
-                    </ResponsiveContainer>
-                </section>
-
-                <section className="team-content-card">
-                    <h3>Report Status Overview</h3>
-
-                    <ResponsiveContainer width="100%" height={280}>
-                        <BarChart data={statusData}>
+                    <ResponsiveContainer width="100%" height={320}>
+                        <BarChart data={employeeData}>
                             <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="name" />
-                            <YAxis allowDecimals={false} />
+                            <XAxis dataKey="employee" />
+                            <YAxis />
                             <Tooltip />
-                            <Bar dataKey="value" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                            <Bar
+                                dataKey="completedKM"
+                                fill="#10b981"
+                                radius={[6, 6, 0, 0]}
+                            />
                         </BarChart>
                     </ResponsiveContainer>
                 </section>
 
-            </div>
+                {/* Progress Summary */}
+                <section className="team-content-card">
+                    <h3>Progress Type Summary</h3>
 
-            {/* Employee Performance */}
-            <section className="team-content-card">
-                <h3>Employee-wise Completed KM</h3>
+                    <div className="team-analysis-list">
+                        <div>
+                            <span>Production</span>
+                            <strong>{stats.production} reports</strong>
+                        </div>
+                        <div>
+                            <span>QC</span>
+                            <strong>{stats.qc} reports</strong>
+                        </div>
+                        <div>
+                            <span>QA</span>
+                            <strong>{stats.qa} reports</strong>
+                        </div>
+                        <div>
+                            <span>Completed</span>
+                            <strong>{stats.completed} reports</strong>
+                        </div>
+                        <div>
+                            <span>In Progress</span>
+                            <strong>{stats.inProgress} reports</strong>
+                        </div>
+                    </div>
+                </section>
 
-                <ResponsiveContainer width="100%" height={320}>
-                    <BarChart data={employeeData}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="employee" />
-                        <YAxis />
-                        <Tooltip />
-                        <Bar
-                            dataKey="completedKM"
-                            fill="#10b981"
-                            radius={[6, 6, 0, 0]}
-                        />
-                    </BarChart>
-                </ResponsiveContainer>
-            </section>
-
-            {/* Progress Summary */}
-            <section className="team-content-card">
-                <h3>Progress Type Summary</h3>
-
-                <div className="team-analysis-list">
-                    <div>
-                        <span>Production</span>
-                        <strong>{stats.production} reports</strong>
-                    </div>
-                    <div>
-                        <span>QC</span>
-                        <strong>{stats.qc} reports</strong>
-                    </div>
-                    <div>
-                        <span>QA</span>
-                        <strong>{stats.qa} reports</strong>
-                    </div>
-                    <div>
-                        <span>Completed</span>
-                        <strong>{stats.completed} reports</strong>
-                    </div>
-                    <div>
-                        <span>In Progress</span>
-                        <strong>{stats.inProgress} reports</strong>
-                    </div>
-                </div>
-            </section>
-
-            {/* Existing Employee Table */}
-            <section className="team-content-card">
-                <h3>Employee Progress Details</h3>
-                {renderReportTable()}
-            </section>
-        </>
-    );
-};
+                {/* Existing Employee Table */}
+                <section className="team-content-card">
+                    <h3>Employee Progress Details</h3>
+                    {renderReportTable()}
+                </section>
+            </>
+        );
+    };
     // --------------------------------
     // DOCUMENTS: PROJECT-WISE REPORTS AND EXPORTS
     // --------------------------------
@@ -1003,12 +1045,85 @@ function TeamAdminDashboard() {
     );
 
     // --------------------------------
+    // EMPLOYEE PROJECTS PAGE
+    // --------------------------------
+
+    const renderEmployeeProjects = () => (
+        <>
+            <div className="team-page-heading">
+                <h2>Employee Projects</h2>
+                <p>View the unique projects worked on by each employee.</p>
+            </div>
+
+            <div className="team-stats-grid">
+                <div className="team-stat-card">
+                    <span>Total Employees</span>
+                    <h2>{employeeProjectSummary.length}</h2>
+                </div>
+                <div className="team-stat-card">
+                    <span>Total Projects</span>
+                    <h2>{projectNames.length}</h2>
+                </div>
+            </div>
+
+            <section className="team-content-card">
+                <h3>Employee-wise Project Details</h3>
+                <div className="team-table-wrapper">
+                    <table className="team-report-table">
+                        <thead>
+                            <tr>
+                                <th>Sl. No.</th>
+                                <th>Employee Name</th>
+                                <th>Employee ID</th>
+                                <th>Total Projects</th>
+                                <th>Project Names</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {employeeProjectSummary.length > 0 ? (
+                                employeeProjectSummary.map((employee, index) => (
+                                    <tr key={`${employee.employee_id}-${index}`}>
+                                        <td>{index + 1}</td>
+                                        <td>{employee.employee_name}</td>
+                                        <td>{employee.employee_id}</td>
+                                        <td>{employee.total_projects}</td>
+                                        <td>
+                                            {employee.project_names.length > 0
+                                                ? employee.project_names.join(", ")
+                                                : "No project assigned"}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="5" className="team-empty">
+                                        No employee project records found.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </>
+    );
+
+    // --------------------------------
     // PAGE CONTENT
     // --------------------------------
 
     const renderContent = () => {
         if (activeTab === "Home") {
             return renderHome();
+        }
+
+        if (activeTab === "AI Insights") {
+            return (
+                <AIInsights
+                    reports={reports}
+                    employees={employees}
+                />
+            );
         }
 
         if (activeTab === "Analysis") {
@@ -1021,6 +1136,10 @@ function TeamAdminDashboard() {
 
         if (activeTab === "Documents") {
             return renderDocuments();
+        }
+
+        if (activeTab === "Employee Projects") {
+            return renderEmployeeProjects();
         }
 
         return (
