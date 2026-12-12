@@ -53,6 +53,13 @@ if not DATABASE_URL or not SECRET_KEY:
 
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+# Check pooled PostgreSQL connections before using them and recycle old connections.
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 300
+}
+
 app.config["SECRET_KEY"] = SECRET_KEY
 app.config["JWT_SECRET_KEY"] = SECRET_KEY
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
@@ -968,14 +975,6 @@ def team_leader_ai_chat():
         return jsonify({
             "message": "The AI assistant could not process your question. Please try again later."
         }), 500
-
-
-# --------------------------------
-# RUN FLASK APPLICATION
-# --------------------------------
-
-if __name__ == "__main__":
-    app.run(debug=True)
 
 
 # --------------------------------
