@@ -13,6 +13,8 @@ from dotenv import load_dotenv
 from decimal import Decimal, InvalidOperation
 from models import db, User, ProgressEntry, FileShare
 import os
+import json
+from openai import OpenAI
 
 # --------------------------------
 # LOAD ENVIRONMENT VARIABLES
@@ -23,30 +25,7 @@ load_dotenv()
 app = Flask(__name__)
 
 # Frontend connection
-CORS(
-    app,
-    resources={
-        r"/api/*": {
-            "origins": [
-                "https://employee-daily-progress.vercel.app",
-                "http://localhost:5173"
-            ],
-            "methods": [
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS"
-            ],
-            "allow_headers": [
-                "Content-Type",
-                "Authorization"
-            ],
-            "max_age": 600
-        }
-    }
-)
+CORS(app, origins=["http://localhost:5173"])
 
 # --------------------------------
 # DATABASE CONFIGURATION
@@ -55,17 +34,9 @@ CORS(
 DATABASE_URL = os.getenv("DATABASE_URL")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
-# Fix PostgreSQL driver for SQLAlchemy
-if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
-    DATABASE_URL = DATABASE_URL.replace(
-        "postgresql://",
-        "postgresql+psycopg://",
-        1
-    )
-
 if not DATABASE_URL or not SECRET_KEY:
     raise RuntimeError(
-        "DATABASE_URL or SECRET_KEY missing in environment variables"
+        "DATABASE_URL or SECRET_KEY missing in .env"
     )
 
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
@@ -864,6 +835,135 @@ def get_received_files():
             for item in received
         ]
     }), 200
+
+
+# --------------------------------
+# TEAM LEADER AI CHAT API
+# --------------------------------
+
+@app.route("/api/team-leader/ai-chat", methods=["POST"])
+@jwt_required()
+def team_leader_ai_chat():
+    """Answer natural-language questions using the authenticated team's reports."""
+    user_id = int(get_jwt_identity())
+    team_leader = db.session.get(User, user_id)
+
+    if not team_leader or team_leader.role != "team_leader":
+        return jsonify({"message": "Team Leader access only"}), 403
+
+    data = request.get_json(silent=True) or {}
+    question = str(data.get("question", "")).strip()
+
+    if not question:
+        return jsonify({"message": "Please enter a question."}), 400
+    if len(question) > 2000:
+        return jsonify({"message": "Question must be 2000 characters or fewer."}), 400
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        return jsonify({
+            "message": "AI service is not configured. Add OPENAI_API_KEY to the backend environment variables."
+        }), 503
+
+    try:
+        # Only employee progress fields needed for analysis are sent to the AI.
+        # File paths and other unrelated fields are deliberately excluded.
+        employees = (
+            User.query
+            .filter_by(role="employee")
+            .order_by(User.name.asc())
+            .all()
+        )
+
+        total_report_count = (
+            db.session.query(ProgressEntry)
+            .join(User, ProgressEntry.user_id == User.id)
+            .filter(User.role == "employee")
+            .count()
+        )
+
+        rows = (
+            db.session.query(ProgressEntry, User)
+            .join(User, ProgressEntry.user_id == User.id)
+            .filter(User.role == "employee")
+            .order_by(ProgressEntry.report_date.desc(), ProgressEntry.id.desc())
+            .limit(3000)
+            .all()
+        )
+
+        report_data = []
+        for entry, employee in rows:
+            report_data.append({
+                "employee_name": employee.name,
+                "employee_id": employee.employee_id,
+                "project_name": entry.project_name,
+                "part_no": entry.part_no,
+                "completed_km": float(entry.completed_km or 0),
+                "hours": float(entry.hours or 0),
+                "polygon_count": int(entry.polygon_count or 0),
+                "report_date": entry.report_date.isoformat() if entry.report_date else None,
+                "progress_type": entry.progress_type,
+                "status": entry.progress,
+            })
+
+        context = {
+            "today": date.today().isoformat(),
+            "registered_employees": [
+                {"name": employee.name, "employee_id": employee.employee_id}
+                for employee in employees
+            ],
+            "total_report_count_in_database": total_report_count,
+            "reports_included": len(report_data),
+            "report_data_truncated": total_report_count > len(report_data),
+            "reports": report_data,
+        }
+
+        client = OpenAI(api_key=api_key)
+        response = client.responses.create(
+            model=os.getenv("OPENAI_MODEL", "gpt-5.5"),
+            instructions=(
+                "You are the Employee Daily Progress Assistant for a Team Leader. "
+                "Answer the user's question using only the supplied employee and progress data. "
+                "Support natural-language questions about employees, projects, dates, KM, hours, "
+                "polygon counts, Production, QC, QA, COM and IP statuses. Calculate totals and "
+                "comparisons carefully from the records. Use the supplied today date to interpret "
+                "today, yesterday, this week and this month. For questions about employees who did not submit reports, compare the registered_employees list "
+                "with employees in the records matching the question's date, project or category filters; "
+                "if no such filters are specified, compare against all supplied reports. State clearly "
+                "when the data does not contain enough information. Never invent names, values, "
+                "dates or conclusions. If report_data_truncated is true, disclose that only the "
+                "most recent 3000 records were supplied and qualify any answer that may be affected. "
+                "Use a clear, concise format with headings or bullet points when useful."
+            ),
+            input=(
+                "TEAM PROGRESS DATA (JSON):\n"
+                + json.dumps(context, ensure_ascii=False)
+                + "\n\nTEAM LEADER QUESTION:\n"
+                + question
+            ),
+            max_output_tokens=1200,
+        )
+
+        answer = (response.output_text or "").strip()
+        if not answer:
+            answer = "I could not generate an answer from the available report data. Please try rephrasing your question."
+
+        return jsonify({"answer": answer}), 200
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Team Leader AI chat failed")
+        return jsonify({
+            "message": "The AI assistant could not process your question. Please try again later."
+        }), 500
+
+
+# --------------------------------
+# RUN FLASK APPLICATION
+# --------------------------------
+
+if __name__ == "__main__":
+    app.run(debug=True)
 
 
 # --------------------------------

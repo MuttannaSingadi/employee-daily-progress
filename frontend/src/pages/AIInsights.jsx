@@ -1,13 +1,17 @@
 
 import React, { useMemo, useState } from "react";
+import axios from "axios";
 import "../css/AIInsights.css";
 
-const AIInsights = ({ reports = [], employees = [] }) => {
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000/api";
+
+const AIInsights = ({ reports = [], employees = [], token }) => {
     const [chatQuestion, setChatQuestion] = useState("");
+    const [chatLoading, setChatLoading] = useState(false);
     const [chatMessages, setChatMessages] = useState([
         {
             type: "bot",
-            text: "Hello! I am your Employee Performance Assistant. Ask me about employee KM, pending projects, Production vs QC, or weekly reports."
+            text: "Hello! I am your Employee Performance Assistant. Ask me any question about employee performance, projects, KM, hours, dates or report status."
         }
     ]);
 
@@ -135,235 +139,45 @@ const AIInsights = ({ reports = [], employees = [] }) => {
         };
     }, [reports]);
 
-    // AI Assistant answer generation
-    const getAIAnswer = (question) => {
-        const q = question.toLowerCase().trim();
-        const now = new Date();
-
-        // Current month reports
-        const monthlyReports = reports.filter((report) => {
-            const date = parseReportDate(report.report_date);
-
-            return (
-                date &&
-                date.getMonth() === now.getMonth() &&
-                date.getFullYear() === now.getFullYear()
-            );
-        });
-
-        // Current week starts on Monday
-        const startOfWeek = new Date(now);
-        startOfWeek.setHours(0, 0, 0, 0);
-
-        const day = startOfWeek.getDay();
-
-        startOfWeek.setDate(
-            startOfWeek.getDate() - (day === 0 ? 6 : day - 1)
-        );
-
-        const weeklyReports = reports.filter((report) => {
-            const date = parseReportDate(report.report_date);
-
-            return date && date >= startOfWeek && date <= now;
-        });
-
-        // 1. Highest KM employee this month
-        if (
-            q.includes("highest") ||
-            q.includes("top employee") ||
-            q.includes("most km")
-        ) {
-            if (monthlyReports.length === 0) {
-                return "No reports were found for the current month.";
-            }
-
-            const employeeTotals = {};
-
-            monthlyReports.forEach((report) => {
-                const employeeName =
-                    report.employee_name || "Unknown";
-
-                employeeTotals[employeeName] =
-                    (employeeTotals[employeeName] || 0) +
-                    (Number(report.completed_km) || 0);
-            });
-
-            const topEmployee = Object.entries(employeeTotals)
-                .sort((a, b) => b[1] - a[1])[0];
-
-            return (
-                `🏆 Top employee this month:\n` +
-                `${topEmployee[0]}\n` +
-                `Completed KM: ${topEmployee[1].toFixed(2)} KM`
-            );
-        }
-
-        // 2. Project with most pending reports
-        if (
-            q.includes("pending") ||
-            q.includes("delay") ||
-            q.includes("incomplete")
-        ) {
-            const pendingReports = reports.filter((report) => {
-                const status = String(
-                    report.progress || ""
-                ).toLowerCase();
-
-                return (
-                    status === "ip" ||
-                    status.includes("progress") ||
-                    status.includes("pending")
-                );
-            });
-
-            if (pendingReports.length === 0) {
-                return "No pending or in-progress reports were found.";
-            }
-
-            const projectTotals = {};
-
-            pendingReports.forEach((report) => {
-                const project =
-                    report.project_name || "Unknown Project";
-
-                projectTotals[project] =
-                    (projectTotals[project] || 0) + 1;
-            });
-
-            const topProject = Object.entries(projectTotals)
-                .sort((a, b) => b[1] - a[1])[0];
-
-            return (
-                `⚠️ Project with the most pending reports:\n` +
-                `${topProject[0]}\n` +
-                `Pending reports: ${topProject[1]}`
-            );
-        }
-
-        // 3. Production vs QC comparison
-        if (
-            (q.includes("production") && q.includes("qc")) ||
-            q.includes("compare")
-        ) {
-            const productionReports = reports.filter(
-                (report) =>
-                    String(report.progress_type || "").toLowerCase() ===
-                    "production"
-            );
-
-            const qcReports = reports.filter(
-                (report) =>
-                    String(report.progress_type || "").toLowerCase() ===
-                    "qc"
-            );
-
-            const productionKM = productionReports.reduce(
-                (sum, report) =>
-                    sum + (Number(report.completed_km) || 0),
-                0
-            );
-
-            const qcKM = qcReports.reduce(
-                (sum, report) =>
-                    sum + (Number(report.completed_km) || 0),
-                0
-            );
-
-            return (
-                `📊 Production vs QC Comparison\n\n` +
-                `PRODUCTION\n` +
-                `Reports: ${productionReports.length}\n` +
-                `Completed KM: ${productionKM.toFixed(2)}\n\n` +
-                `QC\n` +
-                `Reports: ${qcReports.length}\n` +
-                `Completed KM: ${qcKM.toFixed(2)}\n\n` +
-                `These figures are calculated from the available dashboard reports.`
-            );
-        }
-
-        // 4. Weekly employee performance report
-        if (
-            q.includes("weekly") ||
-            q.includes("this week") ||
-            q.includes("week report")
-        ) {
-            if (weeklyReports.length === 0) {
-                return "No employee reports were found for this week.";
-            }
-
-            const employeeTotals = {};
-
-            weeklyReports.forEach((report) => {
-                const name = report.employee_name || "Unknown";
-
-                if (!employeeTotals[name]) {
-                    employeeTotals[name] = {
-                        km: 0,
-                        reportCount: 0
-                    };
-                }
-
-                employeeTotals[name].km +=
-                    Number(report.completed_km) || 0;
-
-                employeeTotals[name].reportCount += 1;
-            });
-
-            const totalKM = weeklyReports.reduce(
-                (sum, report) =>
-                    sum + (Number(report.completed_km) || 0),
-                0
-            );
-
-            const employeeSummary = Object.entries(employeeTotals)
-                .sort((a, b) => b[1].km - a[1].km)
-                .map(
-                    ([name, data]) =>
-                        `${name}: ${data.km.toFixed(2)} KM ` +
-                        `(${data.reportCount} reports)`
-                )
-                .join("\n");
-
-            return (
-                `📅 Weekly Employee Performance Report\n\n` +
-                `Total reports: ${weeklyReports.length}\n` +
-                `Total completed KM: ${totalKM.toFixed(2)} KM\n\n` +
-                `Employee Performance:\n${employeeSummary}`
-            );
-        }
-
-        return (
-            "I can help you with these questions:\n\n" +
-            "1. Which employee completed the highest KM this month?\n" +
-            "2. Which project has the most pending work?\n" +
-            "3. Compare Production and QC performance.\n" +
-            "4. Generate this week's employee performance report."
-        );
-    };
-
-    // Send question to assistant
-    const handleAskAI = (e) => {
+    // Send natural-language questions to the secure Flask/OpenAI endpoint.
+    const handleAskAI = async (e) => {
         e.preventDefault();
 
         const question = chatQuestion.trim();
-
-        if (!question) return;
-
-        const answer = getAIAnswer(question);
+        if (!question || chatLoading) return;
 
         setChatMessages((previous) => [
             ...previous,
-            {
-                type: "user",
-                text: question
-            },
-            {
-                type: "bot",
-                text: answer
-            }
+            { type: "user", text: question }
         ]);
-
         setChatQuestion("");
+        setChatLoading(true);
+
+        try {
+            const response = await axios.post(
+                `${API}/team-leader/ai-chat`,
+                { question },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            setChatMessages((previous) => [
+                ...previous,
+                { type: "bot", text: response.data.answer || "No answer was returned." }
+            ]);
+        } catch (err) {
+            const message = err.response?.data?.message ||
+                "Unable to contact the AI assistant. Please check your connection and try again.";
+            setChatMessages((previous) => [
+                ...previous,
+                { type: "bot", text: message }
+            ]);
+        } finally {
+            setChatLoading(false);
+        }
     };
 
     // Suggested questions
@@ -597,6 +411,12 @@ const AIInsights = ({ reports = [], employees = [] }) => {
                         </div>
                     ))}
 
+                    {chatLoading && (
+                        <div className="ai-chat-message bot">
+                            <strong>🤖 AI Assistant</strong>
+                            <p>Analyzing your employee reports...</p>
+                        </div>
+                    )}
                 </div>
 
                 {/* Chat Input */}
@@ -612,15 +432,14 @@ const AIInsights = ({ reports = [], employees = [] }) => {
                         placeholder="Ask about employees or projects..."
                     />
 
-                    <button type="submit">
-                        Ask AI ➤
+                    <button type="submit" disabled={chatLoading || !chatQuestion.trim()}>
+                        {chatLoading ? "Thinking..." : "Ask AI ➤"}
                     </button>
 
                 </form>
 
                 <p className="ai-note">
-                    Assistant answers are generated from the reports currently
-                    loaded in the dashboard.
+                    Answers are generated by AI using employee progress data from your database.
                 </p>
 
             </div>

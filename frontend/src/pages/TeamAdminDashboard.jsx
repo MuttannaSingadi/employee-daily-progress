@@ -1122,6 +1122,7 @@ function TeamAdminDashboard() {
                 <AIInsights
                     reports={reports}
                     employees={employees}
+                    token={token}
                 />
             );
         }
